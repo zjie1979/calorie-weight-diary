@@ -160,3 +160,42 @@ header{height:50px}
 .diary{padding-bottom:1px}
 .body-bar{padding:6px 12px;min-height:43px}
 }
+
+.home-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.home-actions button{padding-inline:4px;font-size:14px}
+.combo-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e7efe7;padding:4px;border-radius:16px}
+.combo-tabs button{background:none;color:#567567;min-height:40px;padding:7px}
+.combo-tabs [aria-current]{background:white;box-shadow:0 1px 5px #17482d10;color:var(--green)}
+.combos,.combo-item{padding-top:7px}
+.combo-card{border-top:1px solid var(--line);padding:10px 0 14px}
+.combo-card h3{margin:0;display:flex;align-items:center;gap:8px;font-size:16px;overflow-wrap:anywhere}
+.combo-card h3 span{border-radius:9px;background:var(--mist);padding:5px 9px;color:var(--green);font-size:12px;flex:none}
+.combo-card .text{margin-left:10px}
+.combo-card .hint{margin:0 0 13px}
+.combo-card .two{grid-template-columns:1fr 1.65fr}
+.combo-card button{font-size:14px;padding:9px 5px}
+.combo-empty{padding:25px 15px;text-align:center;background:#f6f9f5;border-radius:16px;margin:5px 0 14px}
+.combo-empty svg{margin:0 auto 14px;width:58px}
+.combo-empty p{line-height:1.8;font-size:13px;color:#536d60}
+dialog{padding:0;border:0;border-radius:23px;width:min(440px,94vw);background:white;color:var(--ink);max-height:92vh;max-height:92dvh}
+dialog::backdrop{background:#0e372b77}
+body:has(dialog[open]){overflow:hidden}
+#comboForm{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;padding:5px 17px 14px}
+.combo-scroll{overflow-y:auto;overscroll-behavior:contain;padding:5px 3px}
+.combo-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(100px,1fr);gap:11px;align-items:center}
+.combo-item{background:#f4f8f3;padding:0 12px 10px;border-radius:15px;margin-bottom:10px}
+.combo-item .rowTitle b{font-size:14px;overflow-wrap:anywhere}
+.combo-item .text,#deleteCombo{color:#a34a36}
+.combo-item .combo-fields label{display:flex;align-items:center;gap:8px}
+.combo-item .combo-fields span{white-space:nowrap}
+.combo-item input{background:white;margin:0;min-height:42px;padding:8px}
+.combo-item strong{text-align:right;font-size:14px;color:var(--green)}
+.combo-bottom{border-top:1px solid var(--line);padding-top:12px}
+.combo-bottom b{font-size:21px;color:var(--green)}
+.combo-bottom .hint{margin:5px 0 10px}
+.combo-bottom .rowTitle span{font-size:13px;color:var(--sub)}
+#comboName:read-only{background:#f5f8f4}
+#comboSelect{background:#e4f3e9;color:var(--green);font-size:16px;font-weight:550}
+#comboItems .combo-custom{margin:0 10px 0 0;padding:6px;min-height:38px}
+.combo-item:has(.combo-custom) .rowTitle{padding:6px 0}
+@media(max-width:365px){.combo-card button{font-size:13px}.combo-tabs button{font-size:14px}#comboForm{padding-inline:10px}.home-actions button{font-size:13px}}

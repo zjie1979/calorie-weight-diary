@@ -3,11 +3,11 @@ const $=id=>document.getElementById(id),KEY='calorieWeight.v1';
 const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const meals={breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'加餐'};
 const defaultBoxes=()=>[];let favoriteDraft=Object.create(null);const listPages={};
-let today=localDate(new Date());let data={version:1,days:{},base:null,boxes:defaultBoxes(),favorites:[]},editing=null;
+let today=localDate(new Date());let data={version:1,days:{},base:null,boxes:defaultBoxes(),favorites:[],combos:[]},editing=null;
 try{const raw=localStorage.getItem(KEY);if(raw){data=validate(JSON.parse(raw));}}catch(e){alert('本地记录读取失败。请勿覆盖记录；可尝试从备份恢复。');throw e;}
 function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T12:00:00');return !isNaN(d)&&localDate(d)===s;}
 function num(n,max=100000){return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;}
-function validate(x){if(!x||x.version!==1||!x.days||typeof x.days!=='object'||Array.isArray(x.days))throw Error('备份格式不正确');if(Object.keys(x.days).length>20000)throw Error('备份过大');for(const [date,d]of Object.entries(x.days)){if(!validDate(date)||!d||!Array.isArray(d.foods)||typeof d.complete!=='boolean'||d.foods.length>2000)throw Error('日期记录格式不正确');if(d.weight!==null&&(!num(d.weight,2000)||d.weight<1))throw Error('体重格式不正确');if(d.burn!==null&&!num(d.burn))throw Error('消耗格式不正确');if(d.plan!==undefined&&(!d.plan||!num(d.plan.target)||d.plan.target<450||!num(d.plan.reserve)||d.plan.reserve<450||d.plan.reserve>d.plan.target||typeof d.plan.dinnerStarted!=='boolean'))throw Error('摄入计划格式不正确');if(d.mealPlans!==undefined&&(!d.mealPlans||typeof d.mealPlans!=='object'||Object.entries(d.mealPlans).some(([k,v])=>!Object.hasOwn(meals,k)||(v!==null&&!num(v)))))throw Error('餐次计划格式不正确');for(const f of d.foods){if(f.meal!==undefined&&f.meal!==''&&!Object.hasOwn(meals,f.meal))throw Error('餐次格式不正确');if(!f||typeof f.id!=='string'||typeof f.name!=='string'||!f.name.trim()||f.name.length>60||!num(f.kcal)||!num(f.input)||!['total','density'].includes(f.mode)||(f.grams!==null&&!num(f.grams))||(f.mode==='density'&&(!f.grams||Math.abs(f.kcal-f.input*f.grams/100)>.01)))throw Error('食物记录格式不正确');if(f.favoritePortion!==undefined){const portion=f.favoritePortion;if(!portion||!num(portion.amount)||portion.amount<=0||!['g','piece'].includes(portion.unit)||!num(portion.base)||portion.base<=0||!num(portion.baseKcal))throw Error('常吃食物份量格式不正确');}if(f.weighing!==undefined){const w=f.weighing;if(!w||typeof w.boxName!=='string'||!num(w.tare)||!num(w.gross)||f.grams===null||Math.abs(w.gross-w.tare-f.grams)>.01)throw Error('称重记录格式不正确');}}}if(x.base!==null&&(!x.base||!validDate(x.base.date)||!num(x.base.weight,2000)||x.base.weight<1))throw Error('起点格式不正确');if(x.boxes!==undefined&&(!Array.isArray(x.boxes)||x.boxes.length>200||new Set(x.boxes.map(b=>b.id)).size!==x.boxes.length||x.boxes.some(b=>!b||typeof b.id!=='string'||typeof b.name!=='string'||!b.name.trim()||b.name.length>60||(b.tare!==null&&!num(b.tare))||(b.deleted!==undefined&&typeof b.deleted!=='boolean'))))throw Error('盒子格式不正确');if(x.favorites!==undefined&&(!Array.isArray(x.favorites)||x.favorites.length>500||x.favorites.some(f=>!f||typeof f.id!=='string'||typeof f.name!=='string'||!f.name.trim()||f.name.length>60||!['g','piece'].includes(f.unit)||!num(f.base)||f.base<=0||!num(f.kcal)||(f.deleted!==undefined&&typeof f.deleted!=='boolean'))||new Set(x.favorites.map(f=>f.id)).size!==x.favorites.length))throw Error('常吃食物格式不正确');return {version:1,days:x.days,base:x.base,boxes:x.boxes??defaultBoxes(),favorites:x.favorites??[]};}
+function validate(x){if(!x||x.version!==1||!x.days||typeof x.days!=='object'||Array.isArray(x.days))throw Error('备份格式不正确');if(Object.keys(x.days).length>20000)throw Error('备份过大');for(const [date,d]of Object.entries(x.days)){if(!validDate(date)||!d||!Array.isArray(d.foods)||typeof d.complete!=='boolean'||d.foods.length>2000)throw Error('日期记录格式不正确');if(d.weight!==null&&(!num(d.weight,2000)||d.weight<1))throw Error('体重格式不正确');if(d.burn!==null&&!num(d.burn))throw Error('消耗格式不正确');if(d.plan!==undefined&&(!d.plan||!num(d.plan.target)||d.plan.target<450||!num(d.plan.reserve)||d.plan.reserve<450||d.plan.reserve>d.plan.target||typeof d.plan.dinnerStarted!=='boolean'))throw Error('摄入计划格式不正确');if(d.mealPlans!==undefined&&(!d.mealPlans||typeof d.mealPlans!=='object'||Object.entries(d.mealPlans).some(([k,v])=>!Object.hasOwn(meals,k)||(v!==null&&!num(v)))))throw Error('餐次计划格式不正确');for(const f of d.foods){if(f.meal!==undefined&&f.meal!==''&&!Object.hasOwn(meals,f.meal))throw Error('餐次格式不正确');if(!f||typeof f.id!=='string'||typeof f.name!=='string'||!f.name.trim()||f.name.length>60||!num(f.kcal)||!num(f.input)||!['total','density'].includes(f.mode)||(f.grams!==null&&!num(f.grams))||(f.mode==='density'&&(!f.grams||Math.abs(f.kcal-f.input*f.grams/100)>.01)))throw Error('食物记录格式不正确');if(f.favoritePortion!==undefined){const portion=f.favoritePortion;if(!portion||!num(portion.amount)||portion.amount<=0||!['g','piece'].includes(portion.unit)||!num(portion.base)||portion.base<=0||!num(portion.baseKcal))throw Error('常吃食物份量格式不正确');}if(f.weighing!==undefined){const w=f.weighing;if(!w||typeof w.boxName!=='string'||!num(w.tare)||!num(w.gross)||f.grams===null||Math.abs(w.gross-w.tare-f.grams)>.01)throw Error('称重记录格式不正确');}}}if(x.base!==null&&(!x.base||!validDate(x.base.date)||!num(x.base.weight,2000)||x.base.weight<1))throw Error('起点格式不正确');if(x.boxes!==undefined&&(!Array.isArray(x.boxes)||x.boxes.length>200||new Set(x.boxes.map(b=>b.id)).size!==x.boxes.length||x.boxes.some(b=>!b||typeof b.id!=='string'||typeof b.name!=='string'||!b.name.trim()||b.name.length>60||(b.tare!==null&&!num(b.tare))||(b.deleted!==undefined&&typeof b.deleted!=='boolean'))))throw Error('盒子格式不正确');if(x.favorites!==undefined&&(!Array.isArray(x.favorites)||x.favorites.length>500||x.favorites.some(f=>!f||typeof f.id!=='string'||typeof f.name!=='string'||!f.name.trim()||f.name.length>60||!['g','piece'].includes(f.unit)||!num(f.base)||f.base<=0||!num(f.kcal)||(f.deleted!==undefined&&typeof f.deleted!=='boolean'))||new Set(x.favorites.map(f=>f.id)).size!==x.favorites.length))throw Error('常吃食物格式不正确');return {version:1,days:x.days,base:x.base,boxes:x.boxes??defaultBoxes(),favorites:x.favorites??[],combos:checkedCombos(x.combos)};}
 function day(date=$('date').value){return data.days[date]||{foods:[],weight:null,burn:null,complete:false};}
 function save(next){try{localStorage.setItem(KEY,JSON.stringify(next));data=next;return true;}catch(e){toast('保存失败：设备存储不可用，请导出备份');return false;}}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',1850);}
@@ -23,7 +23,7 @@ function renderMeals(d){$('mealSummary').replaceChildren();for(const m of mealCo
 function paginateList(id,size){const root=$(id);if(!root)return;const items=[...root.children],pages=Math.max(1,Math.ceil(items.length/size));listPages[id]=Math.min(listPages[id]||0,pages-1);let controls=$(id+'-pagination');if(!controls){controls=document.createElement('div');controls.id=id+'-pagination';controls.className='pagination';const anchor=root.tagName==='TBODY'?root.closest('.tablewrap'):root;anchor.insertAdjacentElement('afterend',controls);}const draw=()=>{items.forEach((item,index)=>item.hidden=index<listPages[id]*size||index>=(listPages[id]+1)*size);controls.replaceChildren();controls.hidden=pages<=1;if(pages<=1)return;for(const [label,delta]of [['上一页',-1],['下一页',1]]){const bt=document.createElement('button');bt.type='button';bt.textContent=label;bt.className='secondary';bt.disabled=listPages[id]+delta<0||listPages[id]+delta>=pages;bt.onclick=()=>{listPages[id]+=delta;draw();};controls.append(bt);if(delta===-1){const status=document.createElement('span');status.textContent=(listPages[id]+1)+' / '+pages;status.setAttribute('aria-live','polite');controls.append(status);}}};draw();}
 function render(){const date=$('date').value,d=day(),s=stats(date);renderMeals(d);renderFavorites();renderDashboard(date,d);
 $('avgCalories').textContent=s.cal===null?'—':fmt(s.cal)+' 大卡';$('avgWeight').textContent=s.weight===null?'—':s.weight.toFixed(2)+' 斤';$('calDays').textContent=`${s.calCount}/3 天有记录`;$('weightDays').textContent=`${s.weightCount}/7 天有记录`;$('weight').value=d.weight??'';$('burn').value=d.burn??'';$('complete').checked=d.complete;$('baseDate').value=data.base?.date||today;$('baseWeight').value=data.base?.weight??'';
-$('foods').replaceChildren();if(!d.foods.length){const p=document.createElement('p');p.className='hint';p.textContent='还没有热量记录，选择餐次并填写热量。';$('foods').append(p);}for(const f of [...d.foods].reverse()){const row=document.createElement('div');row.className='food';const left=document.createElement('div'),b=document.createElement('b'),p=document.createElement('p');b.textContent=f.favoritePortion?f.name:(meals[f.meal]||'未分类热量');p.textContent=(meals[f.meal]||'未分类')+' · '+fmt(f.kcal)+' 大卡'+(f.favoritePortion?' · '+fmt(f.favoritePortion.amount)+(f.favoritePortion.unit==='g'?' 克':' 个'):'');left.append(b,p);const actions=document.createElement('div');for(const [label,fn] of [['修改',()=>edit(f)],['删除',()=>remove(f.id)]]){const bt=document.createElement('button');bt.textContent=label;bt.setAttribute('aria-label',label+(meals[f.meal]||'未分类')+'热量记录');bt.onclick=fn;actions.append(bt);}row.append(left,actions);$('foods').append(row);}
+$('foods').replaceChildren();if(!d.foods.length){const p=document.createElement('p');p.className='hint';p.textContent='还没有热量记录，选择餐次并填写热量。';$('foods').append(p);}for(const f of [...d.foods].reverse()){const row=document.createElement('div');row.className='food';const left=document.createElement('div'),b=document.createElement('b'),p=document.createElement('p');b.textContent=f.favoritePortion||f.comboName?f.name:(meals[f.meal]||'未分类热量');p.textContent=(f.comboName?f.comboName+' · ':'')+(meals[f.meal]||'未分类')+' · '+fmt(f.kcal)+' 大卡'+(f.favoritePortion?' · '+fmt(f.favoritePortion.amount)+(f.favoritePortion.unit==='g'?' 克':' 个'):'');left.append(b,p);const actions=document.createElement('div');for(const [label,fn] of [['修改',()=>edit(f)],['删除',()=>remove(f.id)]]){const bt=document.createElement('button');bt.textContent=label;bt.setAttribute('aria-label',label+(meals[f.meal]||'未分类')+'热量记录');bt.onclick=fn;actions.append(bt);}row.append(left,actions);$('foods').append(row);}
 paginateList('foods',5);const e=estimate(date);$('deficit').textContent=e?fmt(e.deficit)+' 大卡':'—';$('prediction').textContent=e&&e.count?(e.weight>0?e.weight.toFixed(2)+' 斤':'超出估算范围'):'—';$('coverage').textContent=e?`已计入 ${e.count}/${e.days} 天，保存记录后自动更新。${e.defaults?e.defaults+' 天未记摄入，暂按每天 500 大卡计划缺口估算。':''}${e.unfinished?e.unfinished+' 天饮食尚未完成，按当前已记录摄入暂估。':''}${e.count<e.days?'未填总消耗的日期未计入。':''}`:'请设置起始日期和体重，所选日期须不早于起点。';
 $('history').replaceChildren();for(const date of Object.keys(data.days).sort().reverse()){const d=day(date),tr=document.createElement('tr'),td=document.createElement('td'),bt=document.createElement('button');bt.textContent=date.slice(5);bt.setAttribute('aria-label','查看'+date);bt.onclick=()=>{$('date').value=date;cancelEdit();render();showPage('today');};td.append(bt);tr.append(td);for(const val of [`${fmt(total(d))} / ${d.burn===null?'—':fmt(d.burn)}`,d.weight===null?'—':d.weight.toFixed(2)+' 斤',d.complete?'已完成':'未完成']){const t=document.createElement('td');t.textContent=val;tr.append(t);}$('history').append(tr);}paginateList('history',7);}
 const symbols={
@@ -90,6 +90,8 @@ function renderDashboard(date,d){
       toast('已填入，确认后点保存');
     };
   }
+  $('saveMealSet').hidden=!d.foods.some(f=>f.meal);
+  if(!$('page-combos').hidden)renderCombos();
   drawCurve(date);
   selectMeal($('meal').value);
 }
@@ -206,6 +208,7 @@ function submitFood(e){
 }
 function setDate(key){
   const next=validDate(key)?key:localDate(new Date());
+  comboTarget='';
   $('date').value=next;
   listPages.foods=0;
   favoriteDraft=Object.create(null);$('favoriteMeal').value='';
@@ -228,7 +231,7 @@ for(const key of Object.keys(meals))$('plan-'+key).addEventListener('input',upda
 $('mealPlanForm').onsubmit=e=>{e.preventDefault();const next=structuredClone(data),d=structuredClone(day()),mealPlans={};for(const key of Object.keys(meals)){const raw=$('plan-'+key).value;mealPlans[key]=raw===''?null:Number(raw);if(mealPlans[key]!==null&&!num(mealPlans[key]))return toast('请填写有效热量计划');}d.mealPlans=mealPlans;next.days[$('date').value]=d;if(save(next)){render();toast('各餐计划已保存');showPage('meals');}};
 $('baseForm').onsubmit=e=>{e.preventDefault();const next=structuredClone(data);next.base={date:$('baseDate').value,weight:Number($('baseWeight').value)};if(save(next)){render();toast('估算起点已保存');}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='轻记热量备份-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
-$('import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>10000000)throw Error('备份文件过大');const imported=validate(JSON.parse(await file.text()));if(!confirm('导入并合并备份？同日记录将以备份为准。建议先导出当前数据。'))return;const next={version:1,days:{...data.days,...imported.days},base:imported.base||data.base,boxes:[...data.boxes.filter(b=>!imported.boxes.some(i=>i.id===b.id)),...imported.boxes],favorites:[...data.favorites.filter(f=>!imported.favorites.some(i=>i.id===f.id)),...imported.favorites]};if(save(validate(next))){favoriteDraft=Object.create(null);cancelEdit();render();toast('备份已导入');}}catch(err){toast('导入失败：'+err.message);}finally{e.target.value='';}};
+$('import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>10000000)throw Error('备份文件过大');const imported=validate(JSON.parse(await file.text()));if(!confirm('导入并合并备份？同日记录和相同编号的套餐将以备份为准。建议先导出当前数据。'))return;const next={version:1,days:{...data.days,...imported.days},base:imported.base||data.base,boxes:[...data.boxes.filter(b=>!imported.boxes.some(i=>i.id===b.id)),...imported.boxes],favorites:[...data.favorites.filter(f=>!imported.favorites.some(i=>i.id===f.id)),...imported.favorites],combos:[...data.combos.filter(c=>!imported.combos.some(i=>i.id===c.id)),...imported.combos]};if(save(validate(next))){favoriteDraft=Object.create(null);cancelEdit();render();toast('备份已导入');}}catch(err){toast('导入失败：'+err.message);}finally{e.target.value='';}};
 function portionCalories(food,amount){if(!num(amount)||amount<=0||!num(food.base)||food.base<=0||!num(food.kcal))throw Error('请填写有效的重量或个数');const kcal=amount/food.base*food.kcal;if(!num(kcal))throw Error('热量超出记录范围');return Math.round(kcal*100)/100;}
 function favoriteBatch(){return data.favorites.filter(f=>!f.deleted&&Object.hasOwn(favoriteDraft,f.id)).map(food=>{const amount=Number(favoriteDraft[food.id]);return {food,amount,kcal:portionCalories(food,amount)};});}
 function favoritePreview(){let count=0,sum=0,invalid=0;for(const food of data.favorites.filter(f=>!f.deleted)){const selected=Object.hasOwn(favoriteDraft,food.id),output=document.getElementById('portion-'+food.id);if(!selected){if(output)output.textContent='';continue;}count++;try{const kcal=portionCalories(food,Number(favoriteDraft[food.id]));sum+=kcal;if(output)output.textContent=fmt(kcal)+' 大卡';}catch(e){invalid++;if(output)output.textContent='请填有效数量';}}$('favoriteBatchTotal').textContent=invalid?'待完善数量':fmt(Math.round(sum*100)/100)+' 大卡';$('favoritePickStatus').textContent='已选 '+count+' 种'+(invalid?'，请完善数量':' · 合计 '+fmt(Math.round(sum*100)/100)+' 大卡');$('favoriteReview').replaceChildren();for(const food of data.favorites.filter(f=>!f.deleted&&Object.hasOwn(favoriteDraft,f.id))){const line=document.createElement('p');line.className='hint';line.textContent=food.name+' · '+favoriteDraft[food.id]+(food.unit==='g'?' 克':' 个');$('favoriteReview').append(line);}paginateList('favoriteReview',4);$('favoritePreview').textContent=invalid?'已选 '+count+' 种，其中 '+invalid+' 种数量无效；填写完整后才能计入。':count?'已选 '+count+' 种，将一次计入所选餐次。':'勾选食物，分别填写重量或个数。';$('reviewButton').disabled=$('favoriteBatchAdd').disabled=!count||!!invalid;}
@@ -237,9 +240,228 @@ function renderFavorites(){$('favoriteList').replaceChildren();if(!data.favorite
 $('favoriteCancel').onclick=()=>{$('favoriteForm').reset();$('favoriteId').value='';$('favoriteCancel').hidden=true;};
 $('favoriteForm').onsubmit=e=>{e.preventDefault();const name=$('favoriteName').value.trim(),base=Number($('favoriteBase').value),kcal=Number($('favoriteCalories').value),unit=$('favoriteUnit').value,id=$('favoriteId').value||crypto.randomUUID();if(!name||!num(base)||base<=0||!num(kcal)||!['g','piece'].includes(unit))return toast('请填写食物名称、有效参考数量和热量');if(!$('favoriteId').value&&data.favorites.length>=500)return toast('最多保存 500 种常吃食物');const next=structuredClone(data),food={id,name,base,kcal,unit},index=next.favorites.findIndex(f=>f.id===id);if(index<0)next.favorites.push(food);else next.favorites[index]=food;if(save(next)){delete favoriteDraft[id];$('searchFood').value='';$('favoriteCancel').click();renderFavorites();showPage('favorites');toast('常吃食物已保存');}};
 $('favoriteEatForm').onsubmit=e=>{e.preventDefault();const meal=$('favoriteMeal').value;if(!Object.hasOwn(meals,meal))return toast('请选择餐次');let items;try{items=favoriteBatch();}catch(err){return toast(err.message);}if(!items.length)return toast('请至少勾选一种食物');const next=structuredClone(data),d=structuredClone(day());if(d.foods.length+items.length>2000)return toast('当天记录过多，请先整理');let sum=0;for(const {food,amount,kcal} of items){sum+=kcal;d.foods.push({id:crypto.randomUUID(),name:food.name,meal,kcal,input:kcal,mode:'total',grams:food.unit==='g'?amount:null,favoritePortion:{amount,unit:food.unit,base:food.base,baseKcal:food.kcal}});}d.complete=false;next.days[$('date').value]=d;if(save(next)){favoriteDraft=Object.create(null);if(!editing)selectMeal('');$('favoriteMeal').value='';$('searchFood').value='';listPages.foods=0;listPages.favoritePicker=0;render();showPage('today');toast('已计入 '+$('date').value+' '+meals[meal]+'：'+items.length+' 种，共 '+fmt(sum)+' 大卡');}};
-const pageNames={today:'轻记热量',daily:'每日数据',meals:'餐次对比',mealplan:'餐次计划',record:'记录热量',log:'当天明细',favorites:'常吃食物',checkout:'本次合计',foodmanage:'食物管理',foodedit:'编辑食物',trends:'体重趋势',history:'历史记录',settings:'设置',baseline:'估算起点',backup:'数据与备份',help:'计算说明'};
-function showPage(name,updateHash=true){if(!Object.hasOwn(pageNames,name))name='today';document.querySelectorAll('.page').forEach(page=>page.hidden=page.id!=='page-'+name);const navParent={daily:'today',meals:'today',mealplan:'settings',log:'record',checkout:'favorites',foodmanage:'favorites',foodedit:'favorites',history:'trends',baseline:'trends',backup:'settings',help:'trends'};document.querySelectorAll('.bottom-nav [data-go]').forEach(button=>button.setAttribute('aria-current',button.dataset.go===(navParent[name]||name)?'page':'false'));if(updateHash&&location.hash!=='#'+name)history.replaceState(null,'','#'+name);window.scrollTo({top:0,behavior:'instant'});document.title=name==='today'?'轻记热量 · 每日热量与体重':pageNames[name]+' · 轻记热量';$('pageHeading').textContent=pageNames[name];}
-document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.go==='foodedit')$('favoriteCancel').click();showPage(button.dataset.go)}));window.addEventListener('hashchange',()=>showPage(location.hash.slice(1),false));
+
+// Store the energy of the saved portion so later food-library edits
+// cannot silently change a preset or any previously logged meal.
+let comboTarget="";
+function checkedCombos(list=[]){
+  if(!Array.isArray(list)||list.length>500||new Set(list.map(c=>c?.id)).size!==list.length)
+    throw Error('套餐列表格式不正确');
+  for(const c of list){
+    if(!c||typeof c.id!=='string'||!c.id||typeof c.name!=='string'||!c.name.trim()||
+       c.name.length>40||!Object.hasOwn(meals,c.meal)||!Array.isArray(c.items)||
+       !c.items.length||c.items.length>2000)throw Error('套餐资料不完整');
+    for(const item of c.items){
+      if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>60||
+         !['g','piece','kcal'].includes(item.unit)||!num(item.kcal)||
+         !num(item.amount)||item.amount<=0)throw Error('套餐食物或份量无效');
+    }
+  }
+  return list;
+}
+function comboText(tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  return el;
+}
+function comboButton(label,style,callback){
+  const b=comboText('button',label);
+  b.type='button';
+  b.className=style;
+  b.onclick=callback;
+  return b;
+}
+function comboSum(items){
+  return Math.round(items.reduce((s,f)=>s+f.kcal,0)*100)/100;
+}
+function comboKcal(n){return n.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 大卡'}
+function itemText(f){
+  return f.name+' '+(f.unit==='kcal'?comboKcal(f.kcal):f.amount+(f.unit==='piece'?' 个':' 克'));
+}
+function renderCombos(){
+  const list=$('comboList');
+  $('comboTargetHint').hidden=!comboTarget;
+  $('comboTargetHint').textContent=comboTarget?'本次记入'+meals[comboTarget]+'，可点「调整本次」更换餐次。':'';
+  list.replaceChildren();
+  const available=Object.keys(meals).some(key=>day().foods.some(f=>f.meal===key));
+  $('comboFromDay').hidden=$('saveMealSet').hidden=!available;
+  $('comboFromDay').textContent='从 '+dateText($('date').value)+' 的记录创建';
+  if(!data.combos.length){
+    const empty=document.createElement('div');
+    empty.className='combo-empty';
+    empty.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="20" fill="#e1f0de"/><path d="M12 31h40Q50 46 38 47H26Q14 44 12 31" fill="#227357"/><circle cx="23" cy="25" r="7" fill="#ffb456"/><path d="M31 30Q28 13 47 15Q46 30 31 30" fill="#84b456"/></svg><b>把常吃的一餐存下来</b><p class="hint">比如固定早餐、办公室午餐或盒马晚餐。<br>保存后，点一次就能记下整餐。</p>';
+    empty.append(comboButton('新建第一个套餐','',()=>openCombo('new')));
+    list.append(empty);
+  }
+  const target=comboTarget;
+  const all=[...data.combos].sort((a,b)=>Number(b.meal===target)-Number(a.meal===target));
+  for(const c of all){
+    const card=document.createElement('article');
+    card.className='combo-card';
+    const top=document.createElement('div'),title=document.createElement('h3');
+    top.className='rowTitle';
+    title.append(comboText('span',meals[c.meal]),document.createTextNode(c.name));
+    top.append(title,comboButton('编辑','text',()=>openCombo('edit',c)));
+    const desc=comboText('p',c.items.slice(0,4).map(itemText).join('、')+(c.items.length>4?' 等 '+c.items.length+' 项':''));
+    desc.className='hint';
+    const actions=document.createElement('div');
+    actions.className='two';
+    const meal=target||c.meal;
+    actions.append(comboButton('调整本次','secondary',()=>openCombo('use',{...c,meal})),
+      comboButton('记入'+meals[meal]+' · '+comboKcal(comboSum(c.items)),'combo-add',()=>logCombo(c,meal)));
+    card.append(top,desc,actions);
+    list.append(card);
+  }
+  paginateList('comboList',3);
+}
+function logCombo(c,key){
+  const d=structuredClone(day());
+  const date=$('date').value;
+  if(d.foods.length+c.items.length>2000){alert('当天记录过多，未添加套餐。');return}
+  if(editing&&!confirm('放弃当前正在修改的记录，改为添加套餐？'))return;
+  if(d.foods.some(f=>f.meal===key)&&!confirm(dateText(date)+'的'+meals[key]+'已有记录，再追加「'+c.name+'」'+comboKcal(comboSum(c.items))+'？'))return;
+  for(const item of c.items){
+    const {name,amount,kcal,unit}=item;
+    const f={id:crypto.randomUUID(),meal:key,name,kcal,input:kcal,mode:'total',
+      grams:unit==='g'?amount:null,comboName:c.name};
+    if(unit!=='kcal')f.favoritePortion={unit,amount,base:amount,baseKcal:kcal};
+    d.foods.push(f);
+  }
+  d.complete=false;
+  const next=structuredClone(data);
+  next.days[date]=d;
+  if(!save(next)){if($('comboDialog').open)$('comboHint').textContent='保存失败，请检查设备存储';return}
+  if($('comboDialog').open)$('comboDialog').close();
+  cancelEdit();listPages.foods=0;
+  render();showPage('today');
+  toast('已记入'+meals[key]+' · '+comboKcal(comboSum(c.items)));
+}
+function fromLogged(f){
+  const p=f.favoritePortion;
+  return {name:f.name,amount:p?.amount??(f.grams||1),unit:p?.unit??(f.grams?'g':'kcal'),kcal:f.kcal};
+}
+function appendComboItem(item){
+  const blank=!item;
+  item=item||{name:'',unit:'kcal',amount:1,kcal:0};
+  const row=$('comboRow').content.firstElementChild.cloneNode(true);
+  const number=row.querySelector('.combo-value');
+  const direct=item.unit==='kcal';
+  if(direct){
+    const name=document.createElement('input');
+    name.className='combo-custom';
+    name.maxLength=60;
+    name.required=true;
+    name.setAttribute('aria-label','食物名称');
+    name.placeholder='食物或整餐名称';
+    name.value=item.name;
+    row.querySelector('b').replaceWith(name);
+  }else row.querySelector('b').textContent=item.name;
+  row.querySelector('label span').textContent=direct?'大卡':item.unit==='g'?'克数':'个数';
+  number.value=blank?'':direct?item.kcal:item.amount;
+  row.readItem=()=>{
+    const value=number.valueAsNumber;
+    const name=direct?row.querySelector('.combo-custom').value.trim():item.name;
+    try{
+      const kcal=direct?value:portionCalories({base:item.amount,kcal:item.kcal},value);
+      if(!num(kcal))throw Error();
+      row.querySelector('strong').textContent=comboKcal(kcal);
+      if(!name)return null;
+      return {name,unit:item.unit,amount:direct?1:value,kcal};
+    }catch{row.querySelector('strong').textContent='待填写';return null}
+  };
+  row.querySelector('button').onclick=()=>{row.remove();updateCombo()};
+  $('comboItems').append(row);
+}
+function updateCombo(){
+  const items=Array.from($('comboItems').children,row=>row.readItem());
+  const valid=items.length&&items.every(Boolean);
+  $('comboCount').textContent=items.length+' 项合计';
+  $('comboTotal').textContent=valid?comboKcal(comboSum(items)):'请补全食物';
+  $('saveCombo').disabled=!valid||!$('comboName').value.trim();
+  return valid?items:null;
+}
+function openCombo(mode,combo){
+  const use=mode==='use',edit=mode==='edit',source=mode==='source';
+  const meal=$('comboMeal');
+  $('comboTitle').textContent=use?'调整本次':edit?'编辑套餐':'新建常用套餐';
+  $('sourceLabel').hidden=!source;
+  $('comboName').readOnly=use;
+  $('comboName').value=combo?.name||'';
+  $('comboMealLabel').textContent=use?'本次餐次':'默认餐次';
+  meal.replaceChildren(...Object.entries(meals).map(([k,v])=>new Option(v,k)));
+  meal.value=combo?.meal||comboTarget||'breakfast';
+  $('comboItems').replaceChildren();
+  const add=$('comboSelect');
+  add.replaceChildren(new Option('＋ 添加食物',''),new Option('手动填写名称和热量','custom'));
+  const library=data.favorites.filter(f=>!f.deleted);
+  library.forEach((f,i)=>add.add(new Option(f.name+' · '+f.base+(f.unit==='g'?' 克':' 个'),String(i))));
+  add.onchange=()=>{
+    if(!add.value)return;
+    const f=library[Number(add.value)];
+    appendComboItem(f?{name:f.name,unit:f.unit,amount:f.base,kcal:f.kcal}:null);
+    add.value='';updateCombo();
+    $('comboItems').lastElementChild.scrollIntoView({block:'nearest'});
+  };
+  if(source){
+    const picker=$('comboSource');
+    picker.replaceChildren();
+    for(const key in meals){
+      const foods=day().foods.filter(f=>f.meal===key);
+      if(foods.length)picker.add(new Option(dateText($('date').value)+' · '+meals[key]+' · '+comboKcal(comboSum(foods)),key));
+    }
+    if([...picker.options].some(o=>o.value===meal.value))picker.value=meal.value;
+    picker.onchange=()=>{
+      meal.value=picker.value;
+      $('comboItems').replaceChildren();
+      day().foods.filter(f=>f.meal===picker.value).map(fromLogged).forEach(appendComboItem);
+      updateCombo();
+    };
+    picker.onchange();
+  }else combo?.items.forEach(appendComboItem);
+  $('deleteCombo').hidden=!edit;
+  $('deleteCombo').onclick=()=>{
+    if(!confirm('删除「'+combo.name+'」？已记入的饮食记录会保留。'))return;
+    const next=structuredClone(data);
+    next.combos=next.combos.filter(c=>c.id!==combo.id);
+    if(save(next)){$('comboDialog').close();renderCombos();toast('已删除套餐')}
+  };
+  $('comboHint').textContent=use?'只调整 '+dateText($('date').value)+' 这一餐，原套餐保持不变。':'保存到套餐库，不会增加当天热量。';
+  $('saveCombo').textContent=use?'记入本次热量':'保存套餐';
+  $('comboForm').onsubmit=e=>{
+    e.preventDefault();
+    const items=updateCombo();
+    if(!items||!$('comboName').value.trim())return;
+    const entry={id:edit?combo.id:crypto.randomUUID(),name:$('comboName').value.trim(),meal:meal.value,items};
+    if(use){logCombo(entry,meal.value);return}
+    const next=structuredClone(data);
+    if(edit)next.combos=next.combos.map(c=>c.id===entry.id?entry:c);
+    else next.combos.unshift(entry);
+    try{checkedCombos(next.combos)}catch(error){$('comboHint').textContent=error.message;return}
+    if(!save(next)){$('comboHint').textContent='保存失败，请检查设备存储';return}
+    $('comboDialog').close();
+    if(!edit)listPages.comboList=0;
+    if(mode!=='batch'){comboTarget='';showPage('combos')}
+    toast('已保存「'+entry.name+'」，未计入热量');
+  };
+  updateCombo();
+  $('comboDialog').showModal();
+  $('comboItems').parentElement.scrollTop=0;
+}
+$('comboItems').oninput=updateCombo;
+$('comboName').oninput=updateCombo;
+$('closeCombo').onclick=()=>$('comboDialog').close();
+$('newCombo').onclick=()=>openCombo('new');
+$('comboFromDay').onclick=$('saveMealSet').onclick=()=>openCombo('source');
+$('saveSelectedSet').onclick=()=>{
+  let batch;
+  try{batch=favoriteBatch()}catch(error){toast(error.message);return}
+  if(!batch.length){toast('请先选择食物');return}
+  openCombo('batch',{name:'',meal:$('favoriteMeal').value,items:batch.map(({food,amount,kcal})=>({name:food.name,unit:food.unit,amount,kcal}))});
+};
+
+const pageNames={combos:'常用套餐',today:'轻记热量',daily:'每日数据',meals:'餐次对比',mealplan:'餐次计划',record:'记录热量',log:'当天明细',favorites:'常吃食物',checkout:'本次合计',foodmanage:'食物管理',foodedit:'编辑食物',trends:'体重趋势',history:'历史记录',settings:'设置',baseline:'估算起点',backup:'数据与备份',help:'计算说明'};
+function showPage(name,updateHash=true){if(!Object.hasOwn(pageNames,name))name='today';document.querySelectorAll('.page').forEach(page=>page.hidden=page.id!=='page-'+name);if(name==='combos')renderCombos();else comboTarget='';const navParent={combos:'favorites',daily:'today',meals:'today',mealplan:'settings',log:'record',checkout:'favorites',foodmanage:'favorites',foodedit:'favorites',history:'trends',baseline:'trends',backup:'settings',help:'trends'};document.querySelectorAll('.bottom-nav [data-go]').forEach(button=>button.setAttribute('aria-current',button.dataset.go===(navParent[name]||name)?'page':'false'));if(updateHash&&location.hash!=='#'+name)history.replaceState(null,'','#'+name);window.scrollTo({top:0,behavior:'instant'});document.title=name==='today'?'轻记热量 · 每日热量与体重':pageNames[name]+' · 轻记热量';$('pageHeading').textContent=pageNames[name];}
+document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.go==='foodedit')$('favoriteCancel').click();if(button.dataset.go==='combos'&&button.closest('.page')?.id!=='page-combos')comboTarget=button.closest('#moreRecord')?$('meal').value:'';showPage(button.dataset.go)}));window.addEventListener('hashchange',()=>showPage(location.hash.slice(1),false));
 cancelEdit();render();showPage(location.hash.slice(1),false);if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('离线功能暂不可用，联网记录仍可使用'));
 
 // Keep the standalone touch interface at its intended scale.
@@ -250,7 +472,7 @@ function refreshToday(){
   if(current===today)return;
   const wasToday=$('date').value===today;
   today=current;
-  if(wasToday&&!editing&&!$('kcal').value&&!Object.keys(favoriteDraft).length&&!$('page-today').hidden){
+  if(wasToday&&!$('comboDialog').open&&!editing&&!$('kcal').value&&!Object.keys(favoriteDraft).length&&!$('page-today').hidden){
     setDate(today);
   }else{
     $('goToday').hidden=$('date').value===today;

@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./style.css?v=20261212"><title>轻记热量 · 每日热量与体重</title></head><body><main><header>
+<link rel="stylesheet" href="./style.css?v=20261212c"><title>轻记热量 · 每日热量与体重</title></head><body><main><header>
   <h1><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 17Q17 18 26 6Q28 26 12 25Q5 24 6 17" fill="#dbf29c"/><path d="M6 27Q13 19 19 17" stroke="#145848" fill="none" stroke-width="2"/><circle cx="10" cy="10" r="4" fill="#ffc579"/></svg></span><span id="pageHeading">轻记热量</span></h1>
   <div class="date-bar">
 <button id="prevDate" aria-label="前一天">‹</button>
@@ -60,8 +60,9 @@
 <button id="uncategorized" class="text" data-go="log" hidden></button>
   </section>
   <div class="two home-actions">
-<button data-go="favorites" class="secondary">♡　常吃食物</button>
-<button data-go="record">＋　记热量</button></div>
+<button data-go="favorites" class="secondary">常吃食物</button>
+<button data-go="combos" class="secondary">常用套餐</button>
+<button data-go="record">＋ 记热量</button></div>
 </div>
 <div id="page-daily" class="page" aria-label="每日数据" hidden>
 <button type="button" class="secondary" data-go="today">‹　返回</button>
@@ -108,7 +109,7 @@
 </form>
 </section>
 <div id="moreRecord">
-<button class="secondary" id="chooseFoods">从常吃食物里选　›</button>
+<div class="two"><button class="secondary" id="chooseFoods">常吃食物　›</button><button class="secondary" data-go="combos">常用套餐　›</button></div>
 <section id="repeat" class="card" hidden>
 <div class="rowTitle"><h2 id="repeatTitle"></h2><small id="repeatDate"></small></div>
 <p class="hint" id="repeatItems"></p>
@@ -119,8 +120,47 @@
 <div id="page-log" class="page" aria-label="当天明细" hidden>
 <button type="button" class="secondary" data-go="record">‹　返回</button>
 <section class="card">
-<h2>当天热量明细 <small id="logTotal"></small></h2><div id="foods"></div></section></div>
+<h2>当天热量明细 <small id="logTotal"></small></h2><div id="foods"></div><button id="saveMealSet" class="secondary" hidden>将一餐存为套餐</button></section></div>
+<div id="page-combos" class="page" aria-label="我的常用套餐" hidden>
+  <div class="combo-tabs"><button data-go="favorites">常吃食物</button><button aria-current="page" data-go="combos">常用套餐</button></div>
+  <section class="card combos">
+    <div class="rowTitle"><h2>我的常用套餐</h2><button class="text" id="newCombo">＋ 新建套餐</button></div>
+    <p id="comboTargetHint" class="hint" hidden></p>
+    <div id="comboList"></div>
+    <button class="secondary" id="comboFromDay">从当天明细保存套餐</button>
+  </section>
+</div>
+<dialog id="comboDialog" aria-labelledby="comboTitle">
+  <form id="comboForm">
+    <div class="rowTitle"><h2 id="comboTitle"></h2><button type="button" id="closeCombo" class="text">取消</button></div>
+    <div class="combo-scroll">
+      <label id="sourceLabel" hidden>选一餐作为模板<select id="comboSource"></select></label>
+      <div class="combo-fields">
+        <label>套餐名称<input type="text" id="comboName" required maxlength="40" placeholder="如 固定早餐"></label>
+        <label><span id="comboMealLabel">默认餐次</span><select id="comboMeal" required></select></label>
+      </div>
+      <div id="comboItems"></div>
+      <label id="comboSelectLabel"><select id="comboSelect" aria-label="添加食物"></select></label>
+      <button type="button" class="text" id="deleteCombo" hidden>删除套餐</button>
+    </div>
+    <div class="combo-bottom">
+      <div class="rowTitle"><span id="comboCount"></span><b id="comboTotal" aria-live="polite"></b></div>
+      <p id="comboHint" class="hint"></p>
+      <button type="submit" id="saveCombo">保存套餐</button>
+    </div>
+  </form>
+</dialog>
+<template id="comboRow">
+  <div class="combo-item">
+    <div class="rowTitle"><b></b><button class="text" type="button" aria-label="移除这一项">移除</button></div>
+    <div class="combo-fields">
+      <label><span></span><input class="combo-value" type="number" inputmode="decimal" step="any" min="0" max="100000" required></label>
+      <strong></strong>
+    </div>
+  </div>
+</template>
 <div id="page-favorites" class="page" aria-label="常吃" hidden>
+  <div class="combo-tabs"><button aria-current="page" data-go="favorites">常吃食物</button><button data-go="combos">常用套餐</button></div>
 <section class="card"><div class="rowTitle">
 <h2>挑选食物</h2>
 <button class="text" data-go="foodedit">＋ 新增</button></div>
@@ -134,7 +174,8 @@
 <h2>确认本次食用</h2>
 <form id="favoriteEatForm"><div id="favoriteReview"></div><div class="prediction"><div><small>已选食物合计</small><b id="favoriteBatchTotal">0 大卡</b></div></div><p id="favoritePreview" class="hint" aria-live="polite">勾选食物，分别填写重量或个数。</p>
 <label>本次计入餐次<select id="favoriteMeal" required><option value="">请选择餐次</option><option value="breakfast">早餐</option><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="snack">加餐</option></select></label>
-<button type="submit" id="favoriteBatchAdd">一次计入当天热量</button></form></section></div>
+<button type="submit" id="favoriteBatchAdd">一次计入当天热量</button>
+<button type="button" id="saveSelectedSet" class="secondary">另存为常用套餐</button></form></section></div>
 <div id="page-foodmanage" class="page" aria-label="食物管理" hidden>
 <button type="button" class="secondary" data-go="favorites">‹　返回</button>
 <section class="card">
@@ -184,7 +225,7 @@
 <section class="card">
 <h2>数据与备份</h2><div class="row">
 <button id="export" class="secondary">导出备份</button>
-<label class="import">导入备份<input id="import" type="file" accept="application/json,.json"></label></div><p class="hint">数据仅保存在当前设备的浏览器，不上传 GitHub。清理浏览器、换手机或更换网址前，请先导出备份。导入会合并日期，同日数据以备份为准。</p>
+<label class="import">导入备份<input id="import" type="file" accept="application/json,.json"></label></div><p class="hint">数据仅保存在当前设备的浏览器，不上传 GitHub。清理浏览器、换手机或更换网址前，请先导出备份。导入会合并日期，同日数据和相同编号的套餐以备份为准。</p>
 <details><summary>添加到 iPhone 主屏幕</summary><p>用 Safari 打开 → 分享 → 添加到主屏幕。如果在微信打开，请先选择在 Safari 打开。首次联网访问后可离线记录。</p></details></section></div>
 <div id="page-help" class="page" aria-label="计算说明" hidden>
 <button type="button" class="secondary" data-go="trends">‹　返回</button>
@@ -197,4 +238,4 @@
 <button type="button" data-go="favorites" aria-current="false"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-9-5.7-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.3-9 12-9 12Z"/></svg></span>常吃</button>
 <button type="button" data-go="trends" aria-current="false"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h17M7 15l5-5 4 3 5-8"/></svg></span>趋势</button>
 <button type="button" data-go="settings" aria-current="false"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></span>设置</button></nav><div id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js?v=20261212"></script></body></html>
+<script src="./app.js?v=20261212c"></script></body></html>
